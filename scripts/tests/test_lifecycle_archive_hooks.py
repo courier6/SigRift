@@ -214,7 +214,7 @@ def deep_tree(top, levels):
         os.close(fd)
 
 
-def test_the_facts_list_only_valid_lifecycle_entries_of_edge_data(v, ns):
+def test_the_facts_list_only_valid_lifecycle_entries_of_edge_data(v, ns, request):
     """edge_data is the RF scanner's data directory: what code there could
     plant never stops, hangs or crashes the facts, and nothing but a real
     directory with a rollback or import id is listed (finish removes no
@@ -255,6 +255,10 @@ def test_the_facts_list_only_valid_lifecycle_entries_of_edge_data(v, ns):
     copy(".sigrift-replaced-20261201T001400Z", json.dumps({"phase": "\x1b]0;x\x07done"}))
     copy(".sigrift-replaced-20261201T001500Z", "[1, 2]")
     deep = copy(".sigrift-replaced-20261201T001600Z")
+    # pytest removes old tmp_path trees with shutil.rmtree, which recurses on
+    # Python 3.11: left in place, this tree ends a later session with
+    # RecursionError once its run directory is due for removal.
+    request.addfinalizer(lambda: ns["st_rmtree"](str(deep)))
     deep_tree(deep, 2000)
     staged = v.edge / ".sigrift-restore-20261201T001700Z"
     staged.mkdir()
